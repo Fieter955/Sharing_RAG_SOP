@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-newsreader), Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #ffffff;
+    color: #18181b;
+  }
+}
+
+.surface-aura {
+  background-image:
+    radial-gradient(65% 55% at 50% 0%, rgba(59, 130, 246, 0.075) 0%, rgba(99, 102, 241, 0.03) 48%, transparent 100%),
+    radial-gradient(45% 40% at 85% 15%, rgba(14, 165, 233, 0.045) 0%, transparent 100%);
+}
+
+.surface-grid {
+  background-image:
+    linear-gradient(to right, rgba(24, 24, 27, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.032) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
+}
+
+.scrollbar-subtle::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-subtle::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-subtle::-webkit-scrollbar-thumb {
+  background-color: #d4d4d8;
+  border-radius: 9999px;
+}
+
+.scrollbar-subtle::-webkit-scrollbar-thumb:hover {
+  background-color: #a1a1aa;
+}
