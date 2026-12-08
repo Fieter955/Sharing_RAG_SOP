@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     INITIAL_ADMIN_PASSWORD: str = "admin123"
 
     QDRANT_URL: str = "http://qdrant:6333"
+    QDRANT_API_KEY: str = ""
     QDRANT_COLLECTION: str = "sharing_rag_chunks"
 
     OPENROUTER_API_KEY: str = "sk-or-v1-replace-with-your-key"
