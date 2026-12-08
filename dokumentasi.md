@@ -95,9 +95,10 @@ Seluruh layanan dijalankan di dalam jaringan internal `rag_internal` (`driver: b
 ### Utilitas (`src/lib/`)
 - `src/lib/types.ts`: Tipe kontrak data `User`, `DocumentItem`, `DocumentUploadResponse`, `SourceChunk`, `ChatMessage`, `ChatSession`, `ChatSessionDetail`, `ChatAskResponse`.
 - `src/lib/backend-proxy.ts`: `TOKEN_COOKIE_NAME`, `MAX_PROXY_UPLOAD_BYTES`, `StreamingRequestInit`, `getBackendBaseUrl`, `getTokenFromCookie`, `normalizeBackendPath`, `resolveProxyTimeoutMs`, `createUpstreamSignal`, `createPassThroughResponse`, `buildProxyCatchResponse`, `buildBackendErrorResponse`.
+- `src/lib/use-mobile-viewport.ts`: Hook `useMobileViewport` untuk sinkronisasi `window.visualViewport` (`viewportHeight`, `viewportOffsetTop`, `isKeyboardOpen`) serta penguncian scroll dokumen sementara halaman chat aktif agar input tidak tergeser atau menyisakan *white space* saat keyboard virtual mobile muncul.
 
 ### Halaman App Router (`src/app/`)
-- `src/app/layout.tsx`: Root layout berlatar `bg-white` dengan pairing font `Inter`, `Newsreader` (`--font-display`), dan `JetBrains Mono` (`--font-mono`), serta bahasa `id`.
+- `src/app/layout.tsx`: Root layout berlatar `bg-white` dengan konfigurasi `viewport` (`viewportFit: "cover"`, `interactiveWidget: "resizes-content"`), `min-h-dvh`, pairing font `Inter`, `Newsreader` (`--font-display`), dan `JetBrains Mono` (`--font-mono`), serta bahasa `id`.
 - `src/app/globals.css`: Token `@theme inline`, kelas utilitas `.surface-aura`, `.surface-grid`, dan `.scrollbar-subtle`.
 - `src/app/page.tsx`: Halaman utama Chat RAG dalam wadah layar penuh terkunci (`h-dvh w-full overflow-hidden`) dengan server-side guard ke `/login` jika belum masuk.
 - `src/app/login/page.tsx`: Halaman masuk akun yang meneruskan flag `?registered=1` ke `<AuthForm />`.
@@ -111,8 +112,8 @@ Seluruh layanan dijalankan di dalam jaringan internal `rag_internal` (`driver: b
 - `Navbar.tsx`: Bilah navigasi atas untuk halaman Panel Admin dengan `<BrandLogo />`, tautan `Tanya Jawab`, `Panel Admin`, avatar inisial pengguna, dan tombol `Keluar`.
 - `AuthForm.tsx`: Formulir masuk & registrasi bergaya split-screen terang dengan panel visual full-bleed minimalis (`public/auth-visual.png`), notifikasi registrasi berhasil, dan toggle visibilitas kata sandi.
 - `SourceChunkDropdown.tsx`: Strip kartu sumber horizontal (`[1]`–`[3]`) yang terhubung dengan dropdown interaktif wajib pada setiap jawaban LLM (hierarki sub judul, bar relevansi, kutipan teks/tabel chunk dirender lewat `<MarkdownRenderer compact />`, dan tombol `Salin kutipan`).
-- `ChatSidebar.tsx`: Sidebar responsif (panel lipat di desktop dan *slide-over drawer* di mobile) dengan pencarian riwayat instan, pengelompokan waktu (*Hari Ini*, *Kemarin*, *7 Hari Terakhir*, *Sebelumnya*), panel lipat `Dokumen Pengetahuan` khusus `admin`, tautan `Panel Admin`, serta footer profil ber-avatar inisial.
-- `ChatWorkspace.tsx`: Ruang tanya jawab layar penuh dengan top-bar konteks, *Welcome Screen* minimalis dengan sapaan pengguna, stream pesan dengan `<MarkdownRenderer />` + tombol `Salin jawaban` + `<SourceChunkDropdown />`, `<RagProgressSteps />`, dan *floating composer* dengan shortcut keyboard.
+- `ChatSidebar.tsx`: Sidebar responsif (panel lipat di desktop dan *slide-over drawer* di mobile tanpa `h-dvh` statis serta input pencarian anti-zoom) dengan pencarian riwayat instan, pengelompokan waktu (*Hari Ini*, *Kemarin*, *7 Hari Terakhir*, *Sebelumnya*), panel lipat `Dokumen Pengetahuan` khusus `admin`, tautan `Panel Admin`, serta footer profil ber-avatar inisial.
+- `ChatWorkspace.tsx`: Ruang tanya jawab layar penuh terkunci ke `visualViewport` (`useMobileViewport`), top-bar & *composer* terkunci sentuhan vertikal (`touch-none`), auto-scroll internal kontainer pesan, *Welcome Screen* minimalis dengan sapaan pengguna, stream pesan dengan `<MarkdownRenderer />` + tombol `Salin jawaban` + `<SourceChunkDropdown />`, `<RagProgressSteps />`, serta *composer* anti-zoom mobile dengan padding adaptif saat keyboard terbuka.
 - `AdminDashboard.tsx`: Kontainer manajemen dengan 4 kartu KPI Summary Bento dan navigasi tab (`Basis Dokumen` & `Manajemen Pengguna`).
 - `DocumentUploader.tsx`: Area unggah *drag-and-drop* `.pdf`, `.docx`, dan `.txt` (maks 15 MB) dengan kartu pratinjau berkas berwarna pastel per format dan status pemrosesan.
 - `DocumentList.tsx`: Daftar dokumen terindeks dengan pencarian nama/sub judul, filter tipe berkas, ekspansi sub judul panjang, dan konfirmasi hapus inline.

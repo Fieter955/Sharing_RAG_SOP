@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 
@@ -29,6 +29,13 @@ export const metadata: Metadata = {
     "Asisten pengetahuan RAG internal dengan pemotongan sub judul, Qdrant, dan DeepSeek via OpenRouter.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -39,7 +46,7 @@ export default function RootLayout({
       lang="id"
       className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-white font-sans text-zinc-900 antialiased selection:bg-blue-50 selection:text-blue-900">
+      <body className="min-h-dvh bg-white font-sans text-zinc-900 antialiased selection:bg-blue-50 selection:text-blue-900">
         {children}
       </body>
     </html>

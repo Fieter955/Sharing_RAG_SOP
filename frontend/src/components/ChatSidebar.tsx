@@ -187,7 +187,7 @@ export function ChatSidebar({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari riwayat percakapan..."
               aria-label="Cari riwayat percakapan"
-              className="w-full rounded-xl border border-zinc-200/80 bg-white py-2 pr-8 pl-8 text-xs text-zinc-800 outline-none transition-colors placeholder:text-zinc-400 focus:border-blue-300"
+              className="w-full rounded-xl border border-zinc-200/80 bg-white py-2 pr-8 pl-8 text-base text-zinc-800 outline-none transition-colors placeholder:text-zinc-400 focus:border-blue-300 lg:text-xs"
             />
             {searchQuery && (
               <button
@@ -399,7 +399,7 @@ export function ChatSidebar({
 
         <aside
           aria-hidden={!isMobileOpen}
-          className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-[84vw] max-w-[310px] flex-col overflow-hidden border-r border-zinc-200/80 bg-zinc-50 shadow-xl transition-transform duration-200 ease-out ${
+          className={`fixed inset-y-0 left-0 z-50 flex w-[84vw] max-w-[310px] flex-col overflow-hidden border-r border-zinc-200/80 bg-zinc-50 shadow-xl transition-transform duration-200 ease-out ${
             isMobileOpen
               ? "translate-x-0"
               : "pointer-events-none -translate-x-full"

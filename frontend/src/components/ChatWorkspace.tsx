@@ -16,6 +16,7 @@ import { ChatSidebar } from "@/components/ChatSidebar";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { RagProgressSteps } from "@/components/RagProgressSteps";
 import { SourceChunkDropdown } from "@/components/SourceChunkDropdown";
+import { useMobileViewport } from "@/lib/use-mobile-viewport";
 import type {
   ChatAskResponse,
   ChatMessage,
@@ -54,8 +55,12 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const { viewportHeight, viewportOffsetTop, isKeyboardOpen } =
+    useMobileViewport();
+
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const prevKeyboardOpenRef = useRef(false);
 
   const loadSidebarData = useCallback(async () => {
     try {
@@ -90,8 +95,28 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
   }, [loadSidebarData]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth",
+      });
+    }
   }, [messages, isSending]);
+
+  useEffect(() => {
+    const wasOpen = prevKeyboardOpenRef.current;
+    prevKeyboardOpenRef.current = isKeyboardOpen;
+    if (!wasOpen && isKeyboardOpen && messages.length > 0) {
+      const container = messagesContainerRef.current;
+      if (container) {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: "auto",
+        });
+      }
+    }
+  }, [isKeyboardOpen, messages.length]);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -266,7 +291,13 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
   const firstName = user.name.trim().split(/\s+/)[0] || user.name;
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-white">
+    <div
+      style={{
+        height: viewportHeight ? `${viewportHeight}px` : "100dvh",
+        top: `${viewportOffsetTop}px`,
+      }}
+      className="fixed inset-x-0 top-0 flex w-full overflow-hidden overscroll-none bg-white"
+    >
       <ChatSidebar
         user={user}
         sessions={sessions}
@@ -283,7 +314,7 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
       />
 
       <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-white">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-zinc-200/70 bg-white/95 px-3 backdrop-blur-xs sm:px-5">
+        <header className="flex h-14 shrink-0 touch-none items-center justify-between gap-3 border-b border-zinc-200/70 bg-white/95 px-3 backdrop-blur-xs sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -337,7 +368,8 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
         </header>
 
         <div
-          className={`scrollbar-subtle min-h-0 flex-1 overflow-y-auto overscroll-contain ${
+          ref={messagesContainerRef}
+          className={`scrollbar-subtle min-h-0 flex-1 overflow-y-auto overscroll-y-contain ${
             messages.length === 0 && !isLoadingSession ? "surface-aura" : ""
           }`}
         >
@@ -442,12 +474,16 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
                 )}
               </div>
             )}
-
-            <div ref={messagesEndRef} />
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-zinc-100 bg-white/95 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:px-6 sm:pb-5">
+        <div
+          className={`shrink-0 touch-none border-t border-zinc-100 bg-white/95 px-3 pt-3 backdrop-blur-xs sm:px-6 ${
+            isKeyboardOpen
+              ? "pb-2.5 sm:pb-5"
+              : "pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-5"
+          }`}
+        >
           <div className="mx-auto w-full max-w-4xl">
             {errorMessage && (
               <div className="mb-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
@@ -464,6 +500,11 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
                 rows={1}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
+                onFocus={() => {
+                  if (window.scrollY !== 0) {
+                    window.scrollTo(0, 0);
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -471,7 +512,7 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
                   }
                 }}
                 placeholder="Tulis pertanyaan Anda tentang isi dokumen di sini..."
-                className="scrollbar-subtle max-h-40 min-h-[40px] flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400"
+                className="scrollbar-subtle max-h-40 min-h-[40px] flex-1 touch-pan-y resize-none overflow-y-auto bg-transparent px-3 py-2 text-base text-zinc-900 outline-none placeholder:text-zinc-400 sm:text-sm"
               />
               <button
                 type="submit"
