@@ -53,6 +53,7 @@ def get_qdrant_client() -> AsyncQdrantClient:
     if _qdrant_client is None:
         _qdrant_client = AsyncQdrantClient(
             url=settings.QDRANT_URL,
+            api_key=settings.QDRANT_API_KEY or None,
             timeout=settings.EXTERNAL_HTTP_TIMEOUT,
             check_compatibility=False,
             limits=httpx.Limits(
