@@ -1,19 +1,38 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 interface MobileViewportState {
-  viewportHeight: number | null;
-  viewportOffsetTop: number;
   isKeyboardOpen: boolean;
 }
 
-export function useMobileViewport(): MobileViewportState {
-  const [state, setState] = useState<MobileViewportState>({
-    viewportHeight: null,
-    viewportOffsetTop: 0,
-    isKeyboardOpen: false,
-  });
+function findScrollableAncestor(target: EventTarget | null): HTMLElement | null {
+  let current: HTMLElement | null =
+    target instanceof HTMLElement
+      ? target
+      : target instanceof Node
+        ? target.parentElement
+        : null;
+
+  while (current && current !== document.body && current !== document.documentElement) {
+    const style = window.getComputedStyle(current);
+    const overflowY = style.overflowY;
+    if (
+      (overflowY === "auto" || overflowY === "scroll") &&
+      current.scrollHeight > current.clientHeight + 1
+    ) {
+      return current;
+    }
+    current = current.parentElement;
+  }
+
+  return null;
+}
+
+export function useMobileViewport(
+  containerRef?: RefObject<HTMLElement | null>
+): MobileViewportState {
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   const baselineHeightRef = useRef(0);
   const lastWidthRef = useRef(0);
@@ -24,12 +43,24 @@ export function useMobileViewport(): MobileViewportState {
     const body = document.body;
 
     const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlHeight = html.style.height;
     const prevHtmlOverscroll = html.style.overscrollBehavior;
+
+    const prevBodyPosition = body.style.position;
+    const prevBodyInset = body.style.inset;
+    const prevBodyWidth = body.style.width;
+    const prevBodyHeight = body.style.height;
     const prevBodyOverflow = body.style.overflow;
     const prevBodyOverscroll = body.style.overscrollBehavior;
 
     html.style.overflow = "hidden";
+    html.style.height = "100%";
     html.style.overscrollBehavior = "none";
+
+    body.style.position = "fixed";
+    body.style.inset = "0";
+    body.style.width = "100%";
+    body.style.height = "100%";
     body.style.overflow = "hidden";
     body.style.overscrollBehavior = "none";
 
@@ -41,6 +72,9 @@ export function useMobileViewport(): MobileViewportState {
       window.innerHeight,
       Math.round(initialVv ? initialVv.height : window.innerHeight)
     );
+
+    const timers = new Set<number>();
+    let lastTouchY = 0;
 
     const syncViewport = () => {
       rafIdRef.current = null;
@@ -60,30 +94,26 @@ export function useMobileViewport(): MobileViewportState {
         }
       }
 
-      const isTouchOrMobile = window.matchMedia("(max-width: 1023px)").matches;
-      const isKeyboardOpen =
-        isTouchOrMobile &&
-        (window.innerHeight - height > 120 ||
-          baselineHeightRef.current - height > 150);
+      const container = containerRef?.current;
+      if (container) {
+        container.style.height = `${height}px`;
+        container.style.transform =
+          offsetTop > 0 ? `translate3d(0, ${offsetTop}px, 0)` : "";
+      }
 
       if (window.scrollY !== 0) {
         window.scrollTo(0, 0);
       }
 
-      setState((prev) => {
-        if (
-          prev.viewportHeight === height &&
-          prev.viewportOffsetTop === offsetTop &&
-          prev.isKeyboardOpen === isKeyboardOpen
-        ) {
-          return prev;
-        }
-        return {
-          viewportHeight: height,
-          viewportOffsetTop: offsetTop,
-          isKeyboardOpen,
-        };
-      });
+      const isTouchOrMobile = window.matchMedia("(max-width: 1023px)").matches;
+      const nextKeyboardOpen =
+        isTouchOrMobile &&
+        (window.innerHeight - height > 120 ||
+          baselineHeightRef.current - height > 150);
+
+      setIsKeyboardOpen((prev) =>
+        prev === nextKeyboardOpen ? prev : nextKeyboardOpen
+      );
     };
 
     const scheduleSync = () => {
@@ -93,6 +123,47 @@ export function useMobileViewport(): MobileViewportState {
       rafIdRef.current = window.requestAnimationFrame(syncViewport);
     };
 
+    const handleFocusIn = () => {
+      scheduleSync();
+      for (const delay of [150, 350]) {
+        const timerId = window.setTimeout(() => {
+          timers.delete(timerId);
+          scheduleSync();
+        }, delay);
+        timers.add(timerId);
+      }
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      if (event.touches.length === 1) {
+        lastTouchY = event.touches[0].clientY;
+      }
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (event.touches.length !== 1) {
+        return;
+      }
+      const currentY = event.touches[0].clientY;
+      const deltaY = currentY - lastTouchY;
+      lastTouchY = currentY;
+
+      const scrollable = findScrollableAncestor(event.target);
+      if (!scrollable) {
+        event.preventDefault();
+        return;
+      }
+
+      const atTop = scrollable.scrollTop <= 0;
+      const atBottom =
+        scrollable.scrollTop + scrollable.clientHeight >=
+        scrollable.scrollHeight - 1;
+
+      if ((deltaY > 0 && atTop) || (deltaY < 0 && atBottom)) {
+        event.preventDefault();
+      }
+    };
+
     scheduleSync();
 
     const vv = window.visualViewport;
@@ -100,22 +171,39 @@ export function useMobileViewport(): MobileViewportState {
     vv?.addEventListener("scroll", scheduleSync);
     window.addEventListener("resize", scheduleSync);
     window.addEventListener("orientationchange", scheduleSync);
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("touchstart", handleTouchStart, { passive: true });
+    document.addEventListener("touchmove", handleTouchMove, { passive: false });
 
     return () => {
       if (rafIdRef.current !== null) {
         window.cancelAnimationFrame(rafIdRef.current);
       }
+      for (const timerId of timers) {
+        window.clearTimeout(timerId);
+      }
+      timers.clear();
+
       vv?.removeEventListener("resize", scheduleSync);
       vv?.removeEventListener("scroll", scheduleSync);
       window.removeEventListener("resize", scheduleSync);
       window.removeEventListener("orientationchange", scheduleSync);
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("touchstart", handleTouchStart);
+      document.removeEventListener("touchmove", handleTouchMove);
 
       html.style.overflow = prevHtmlOverflow;
+      html.style.height = prevHtmlHeight;
       html.style.overscrollBehavior = prevHtmlOverscroll;
+
+      body.style.position = prevBodyPosition;
+      body.style.inset = prevBodyInset;
+      body.style.width = prevBodyWidth;
+      body.style.height = prevBodyHeight;
       body.style.overflow = prevBodyOverflow;
       body.style.overscrollBehavior = prevBodyOverscroll;
     };
-  }, []);
+  }, [containerRef]);
 
-  return state;
+  return { isKeyboardOpen };
 }

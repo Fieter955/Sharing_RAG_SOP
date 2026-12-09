@@ -55,8 +55,8 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  const { viewportHeight, viewportOffsetTop, isKeyboardOpen } =
-    useMobileViewport();
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
+  const { isKeyboardOpen } = useMobileViewport(workspaceRef);
 
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -292,11 +292,8 @@ export function ChatWorkspace({ user }: ChatWorkspaceProps) {
 
   return (
     <div
-      style={{
-        height: viewportHeight ? `${viewportHeight}px` : "100dvh",
-        top: `${viewportOffsetTop}px`,
-      }}
-      className="fixed inset-x-0 top-0 flex w-full overflow-hidden overscroll-none bg-white"
+      ref={workspaceRef}
+      className="fixed inset-x-0 top-0 flex h-dvh w-full overflow-hidden overscroll-none bg-white will-change-transform"
     >
       <ChatSidebar
         user={user}

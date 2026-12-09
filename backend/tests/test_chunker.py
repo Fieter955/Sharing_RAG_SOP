@@ -113,6 +113,32 @@ def _create_pdf_with_bordered_table() -> bytes:
     return pdf_bytes
 
 
+def _create_scanned_image_pdf() -> bytes:
+    """Membuat berkas PDF pindaian berbasis gambar tanpa lapisan teks digital.
+
+    Returns:
+        Data biner berkas PDF yang hanya berisi citra raster halaman untuk memicu OCR.
+    """
+    source_pdf = fitz.open()
+    source_page = source_pdf.new_page(width=595, height=400)
+    source_page.insert_text((60, 80), "PANDUAN OCR SHARINGRAG", fontsize=22)
+    source_page.insert_text(
+        (60, 140),
+        "Dokumen pindaian ini harus terbaca melalui RapidOCR ONNX Runtime.",
+        fontsize=14,
+    )
+    pixmap = source_page.get_pixmap(dpi=200)
+    image_bytes = pixmap.tobytes("png")
+    source_pdf.close()
+
+    scanned_pdf = fitz.open()
+    scanned_page = scanned_pdf.new_page(width=595, height=400)
+    scanned_page.insert_image(scanned_page.rect, stream=image_bytes)
+    pdf_bytes = scanned_pdf.tobytes()
+    scanned_pdf.close()
+    return pdf_bytes
+
+
 def test_split_txt_by_subheadings():
     """Memastikan berkas TXT terpotong akurat mengikuti batas sub judul Markdown."""
     sample_txt = (
@@ -256,6 +282,22 @@ def test_split_pdf_extracts_bordered_table_as_markdown():
     assert "AST-01" in combined
     assert "Laptop Kerja" in combined
     assert "Server GPU" in combined
+
+
+def test_split_scanned_pdf_extracts_text_with_rapidocr():
+    """Memastikan PDF pindaian tanpa text layer berhasil diekstrak oleh RapidOCR dan ONNX Runtime."""
+    pdf_bytes = _create_scanned_image_pdf()
+    chunks = split_document_by_subheadings(
+        file_bytes=pdf_bytes,
+        filename="pindaian.pdf",
+        file_type="pdf",
+    )
+
+    combined = "\n".join(
+        f"{chunk['heading']}\n{chunk['content']}" for chunk in chunks
+    ).upper()
+    assert "SHARINGRAG" in combined
+    assert "ONNX" in combined
 
 
 def test_split_unsupported_extension_raises_error():
